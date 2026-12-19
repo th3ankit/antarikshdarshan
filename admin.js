@@ -245,6 +245,182 @@ document.addEventListener('DOMContentLoaded', () => {
         return res;
     }
 
+    const GITHUB_OWNER = 'th3ankit';
+    const GITHUB_REPO = 'antarikshdarshan';
+    const GITHUB_BRANCH = 'main';
+
+    function isStaticAuthenticated() {
+        try {
+            if (sessionStorage.getItem('antariksh_static_auth') === '1') return true;
+            const raw = localStorage.getItem('antariksh_static_auth_persist');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.exp > Date.now()) return true;
+                localStorage.removeItem('antariksh_static_auth_persist');
+            }
+        } catch (_) {}
+        return false;
+    }
+
+    function setStaticAuthenticated(remember) {
+        try {
+            sessionStorage.setItem('antariksh_static_auth', '1');
+            if (remember) {
+                localStorage.setItem('antariksh_static_auth_persist', JSON.stringify({
+                    username: 'admin',
+                    exp: Date.now() + (7 * 86400 * 1000)
+                }));
+            } else {
+                localStorage.removeItem('antariksh_static_auth_persist');
+            }
+        } catch (_) {}
+    }
+
+    function clearStaticAuthenticated() {
+        try {
+            sessionStorage.removeItem('antariksh_static_auth');
+            localStorage.removeItem('antariksh_static_auth_persist');
+        } catch (_) {}
+    }
+
+    function getSavedGithubToken() {
+        try { return (localStorage.getItem('antariksh_gh_token') || '').trim(); } catch (_) { return ''; }
+    }
+
+    function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary);
+    }
+
+    function base64ToUtf8(b64) {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+    }
+
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const res = String(reader.result || '');
+                const comma = res.indexOf(',');
+                resolve(comma !== -1 ? res.slice(comma + 1) : res);
+            };
+            reader.onerror = () => reject(new Error('Failed reading file'));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function gitBlobShaHex(text) {
+        const payload = new TextEncoder().encode(text);
+        const header = new TextEncoder().encode(`blob ${payload.length}\0`);
+        const full = new Uint8Array(header.length + payload.length);
+        full.set(header, 0);
+        full.set(payload, header.length);
+        const digest = await crypto.subtle.digest('SHA-1', full);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function githubApiRequest(urlPath, token = '', method = 'GET', bodyObj = null) {
+        const headers = {
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28'
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        if (bodyObj) headers['Content-Type'] = 'application/json';
+        const res = await fetch(`https://api.github.com${urlPath}`, {
+            method,
+            headers,
+            body: bodyObj ? JSON.stringify(bodyObj) : undefined,
+            cache: 'no-store'
+        });
+        const text = await res.text();
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (_) {}
+        if (!res.ok) {
+            throw new Error((json && json.message) ? json.message : `GitHub HTTP ${res.status}`);
+        }
+        return json;
+    }
+
+    async function pushBrowserContentToGitHub(token, commitMessage) {
+        const refData = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/ref/heads/${GITHUB_BRANCH}`, token);
+        const latestCommitSha = refData.object.sha;
+        const commitData = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/commits/${latestCommitSha}`, token);
+        const baseTreeSha = commitData.tree.sha;
+        const remoteTree = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/${baseTreeSha}?recursive=1`, token);
+
+        const remoteShaByPath = new Map();
+        if (remoteTree && Array.isArray(remoteTree.tree)) {
+            remoteTree.tree.forEach((node) => {
+                if (node.type === 'blob') remoteShaByPath.set(node.path, node.sha);
+            });
+        }
+
+        const jsonText = JSON.stringify(siteContent, null, 2);
+        const jsText = `/* Auto-generated by Antariksh Darshan CMS Backend (${siteContent.updatedAt || new Date().toISOString()}) */\nwindow.SITE_CONTENT = ${jsonText};\n`;
+        const candidates = [
+            { path: 'site-content.json', content: jsonText },
+            { path: 'site-content.js', content: jsText }
+        ];
+
+        const treeEntries = [];
+        const uploadedPaths = [];
+        for (const item of candidates) {
+            const localSha = await gitBlobShaHex(item.content);
+            if (remoteShaByPath.get(item.path) === localSha) continue;
+            const blobRes = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/blobs`, token, 'POST', {
+                content: utf8ToBase64(item.content),
+                encoding: 'base64'
+            });
+            treeEntries.push({
+                path: item.path,
+                mode: '100644',
+                type: 'blob',
+                sha: blobRes.sha
+            });
+            uploadedPaths.push(item.path);
+        }
+
+        if (!treeEntries.length) {
+            return {
+                ok: true,
+                upToDate: true,
+                commitSha: latestCommitSha,
+                filesUpdated: []
+            };
+        }
+
+        const newTree = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees`, token, 'POST', {
+            base_tree: baseTreeSha,
+            tree: treeEntries
+        });
+
+        const newCommit = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/commits`, token, 'POST', {
+            message: commitMessage || `CMS live update (${new Date().toISOString()})`,
+            tree: newTree.sha,
+            parents: [latestCommitSha]
+        });
+
+        await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/refs/heads/${GITHUB_BRANCH}`, token, 'PATCH', {
+            sha: newCommit.sha,
+            force: false
+        });
+
+        return {
+            ok: true,
+            upToDate: false,
+            commitSha: newCommit.sha,
+            commitUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/commit/${newCommit.sha}`,
+            liveUrl: `https://${GITHUB_OWNER}.github.io/${GITHUB_REPO}/`,
+            filesUpdated: uploadedPaths
+        };
+    }
+
     async function verifyPbkdf2Browser(password, storedHash) {
         const parts = String(storedHash || '').split('$');
         if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
@@ -338,8 +514,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (loginBackendHint) loginBackendHint.textContent = 'Firebase Auth';
         } else {
             backendMode = 'browser';
-            updateStatusPill('Static Browser Mode', true);
-            if (loginBackendHint) loginBackendHint.textContent = 'Browser Protected Mode';
+            const isGhPages = window.location.hostname.endsWith('github.io');
+            updateStatusPill(isGhPages ? 'GitHub Pages Live' : 'Live Browser Mode', !getSavedGithubToken());
+            if (loginBackendHint) loginBackendHint.textContent = isGhPages ? 'GitHub Pages Studio' : 'Browser Protected Mode';
         }
         return null;
     }
@@ -371,12 +548,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Static Browser Fallback session check
-        try {
-            if (sessionStorage.getItem('antariksh_static_auth') === '1') {
-                await unlockStudio({ username: 'admin', isDefaultPassword: false });
-                return;
-            }
-        } catch (_) {}
+        if (isStaticAuthenticated()) {
+            await unlockStudio({ username: 'admin', isDefaultPassword: false });
+            return;
+        }
         lockStudio('');
     }
 
@@ -404,14 +579,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.warn('Server data fetch issue:', err.message);
             }
         } else {
-            loadAssetsLibrary();
+            if (window.location.protocol.startsWith('http')) {
+                try {
+                    const liveRes = await fetch(`site-content.json?t=${Date.now()}`, { cache: 'no-store' });
+                    if (liveRes.ok) {
+                        const liveJson = await liveRes.json();
+                        if (liveJson && liveJson.sections) {
+                            siteContent = cms.mergeWithDefaults(liveJson, defaultContent);
+                            lastSavedSnapshot = JSON.stringify(siteContent);
+                        }
+                    }
+                } catch (_) {}
+            }
+
             try {
                 const browserSaved = localStorage.getItem('antariksh_cms_browser_published');
                 if (browserSaved) {
-                    siteContent = cms.mergeWithDefaults(JSON.parse(browserSaved), defaultContent);
-                    lastSavedSnapshot = JSON.stringify(siteContent);
+                    const parsedSaved = JSON.parse(browserSaved);
+                    const localTime = Date.parse((parsedSaved && parsedSaved.updatedAt) || '');
+                    const liveTime = Date.parse((siteContent && siteContent.updatedAt) || '');
+                    if (!Number.isNaN(localTime) && (Number.isNaN(liveTime) || localTime > liveTime)) {
+                        siteContent = cms.mergeWithDefaults(parsedSaved, defaultContent);
+                        lastSavedSnapshot = JSON.stringify(siteContent);
+                    } else if (!Number.isNaN(localTime) && !Number.isNaN(liveTime) && liveTime >= localTime) {
+                        localStorage.removeItem('antariksh_cms_browser_published');
+                    }
                 }
             } catch (_) {}
+
+            loadAssetsLibrary();
+            loadLeads();
+            loadRevisions();
         }
 
         // Restore local draft if any unsaved edits exist
@@ -475,7 +673,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 const valid = username === 'admin' && await verifyPbkdf2Browser(password, DEFAULT_PBKDF2_HASH);
                 if (!valid) throw new Error('Invalid username or password.');
-                try { sessionStorage.setItem('antariksh_static_auth', '1'); } catch (_) {}
+                setStaticAuthenticated(remember);
                 await unlockStudio({ username: 'admin', isDefaultPassword: false });
             }
         } catch (err) {
@@ -495,7 +693,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (backendMode === 'firebase') {
             try { await firebase.auth().signOut(); } catch (_) {}
         } else {
-            try { sessionStorage.removeItem('antariksh_static_auth'); } catch (_) {}
+            clearStaticAuthenticated();
         }
         lockStudio('');
     });
@@ -2013,38 +2211,26 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     async function uploadMediaFile(file) {
         if (!isServerBackend()) {
-            let pat = '';
-            try { pat = localStorage.getItem('antariksh_gh_token') || ''; } catch (_) {}
+            const pat = getSavedGithubToken();
             if (!pat) {
-                showToast('On GitHub Pages, enter your GitHub PAT in "Push Live" first (or upload via PHP/Node backend).', 'error');
+                showToast('Enter your GitHub PAT in "Push Live" first to upload media directly to the live repo.', 'error');
+                document.getElementById('open-github-modal-btn')?.click();
+                return null;
+            }
+            if (file.size > 25 * 1024 * 1024) {
+                showToast('Browser GitHub uploads support files up to 25 MB. Use local Node or Git for larger videos.', 'error');
                 return null;
             }
             try {
                 showToast(`Uploading ${file.name} to GitHub...`, 'info');
-                const buf = await file.arrayBuffer();
-                let binary = '';
-                const bytes = new Uint8Array(buf);
-                for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
-                const b64 = btoa(binary);
+                const b64 = await fileToBase64(file);
                 const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
                 const relPath = `assets/uploads/${Date.now()}-${cleanName}`;
-                const putRes = await fetch(`https://api.github.com/repos/th3ankit/antarikshdarshan/contents/${relPath}`, {
-                    method: 'PUT',
-                    headers: {
-                        Authorization: `Bearer ${pat}`,
-                        Accept: 'application/vnd.github+json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        message: `Upload media asset ${cleanName}`,
-                        content: b64,
-                        branch: 'main'
-                    })
+                await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${relPath}`, pat, 'PUT', {
+                    message: `Upload media asset ${cleanName}`,
+                    content: b64,
+                    branch: GITHUB_BRANCH
                 });
-                if (!putRes.ok) {
-                    const errJ = await putRes.json().catch(() => ({}));
-                    throw new Error(errJ.message || 'GitHub upload failed');
-                }
                 showToast(`Uploaded ${cleanName} to GitHub!`, 'success');
                 assetsCache.unshift({ name: cleanName, path: relPath, folder: 'uploads', type: file.type.startsWith('video') ? 'video' : 'image', size: file.size, isUpload: true });
                 renderMediaViewGrid();
@@ -2159,10 +2345,33 @@ document.addEventListener('DOMContentLoaded', () => {
         if (delBtn) {
             delBtn.addEventListener('click', async () => {
                 if (!confirm(`Delete ${asset.name}?`)) return;
-                const res = await apiFetch('upload', { method: 'DELETE' }, `path=${encodeURIComponent(asset.path)}`);
-                if (res.ok) {
-                    showToast('Deleted uploaded file.', 'info');
-                    loadAssetsLibrary();
+                if (isServerBackend()) {
+                    const res = await apiFetch('upload', { method: 'DELETE' }, `path=${encodeURIComponent(asset.path)}`);
+                    if (res.ok) {
+                        showToast('Deleted uploaded file.', 'info');
+                        loadAssetsLibrary();
+                    }
+                    return;
+                }
+                const pat = getSavedGithubToken();
+                if (!pat) {
+                    showToast('Enter your GitHub PAT in "Push Live" first to delete files.', 'error');
+                    document.getElementById('open-github-modal-btn')?.click();
+                    return;
+                }
+                try {
+                    const meta = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${asset.path}?ref=${GITHUB_BRANCH}`, pat);
+                    await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${asset.path}`, pat, 'DELETE', {
+                        message: `Delete uploaded media ${asset.name}`,
+                        sha: meta.sha,
+                        branch: GITHUB_BRANCH
+                    });
+                    showToast('Deleted uploaded file from GitHub.', 'info');
+                    assetsCache = assetsCache.filter(a => a.path !== asset.path);
+                    renderMediaViewGrid();
+                    renderModalMediaGrid();
+                } catch (err) {
+                    showToast('Delete failed: ' + err.message, 'error');
                 }
             });
         }
@@ -2295,7 +2504,38 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbody = document.getElementById('leads-table-body');
         if (!tbody) return;
         if (!isServerBackend()) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--ed-text-muted);">PHP/WordPress or local Node backend required to view stored leads inbox.</td></tr>';
+            if (backendMode === 'firebase' && typeof firebase !== 'undefined' && window.isFirebaseConfigured) {
+                try {
+                    if (!firebase.apps.length) firebase.initializeApp(window.firebaseConfig);
+                    const snap = await firebase.firestore().collection('submissions').orderBy('submittedAt', 'desc').limit(100).get();
+                    cachedLeads = snap.docs.map(doc => ({
+                        id: doc.id,
+                        status: doc.data().status || 'new',
+                        createdAt: doc.data().submittedAt || new Date().toISOString(),
+                        data: doc.data()
+                    }));
+                } catch (_) {
+                    cachedLeads = [];
+                }
+                if (cachedLeads.length) {
+                    if (leadsCountBadge) leadsCountBadge.textContent = String(cachedLeads.length);
+                    tbody.innerHTML = cachedLeads.map((item) => {
+                        const d = item.data || {};
+                        return `
+                            <tr>
+                                <td style="white-space:nowrap; color:var(--ed-text-muted);">${new Date(item.createdAt).toLocaleString()}</td>
+                                <td><div style="font-weight:700; color:#fff;">${cms.escapeHtml(d.name || 'Unnamed')}</div><div style="color:var(--ed-gold); font-size:11.5px;">${cms.escapeHtml(d.organisation || '')}</div></td>
+                                <td><div>${cms.escapeHtml(d.email || '-')}</div><div>${cms.escapeHtml(d.phone || '-')}</div><div>${cms.escapeHtml(d.location || '-')}</div></td>
+                                <td>${cms.escapeHtml(item.status)}</td>
+                                <td><span style="color:var(--ed-text-muted); font-size:11px;">Firestore</span></td>
+                            </tr>
+                        `;
+                    }).join('');
+                    return;
+                }
+            }
+            if (leadsCountBadge) leadsCountBadge.textContent = 'Email';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--ed-text-muted);">On GitHub Pages static hosting, partnership form inquiries are emailed directly via FormSubmit to <strong>dirpp@space-foundation.org</strong>. Connect PHP/WordPress, local Node, or Firebase to store an on-site inbox here.</td></tr>';
             return;
         }
         try {
@@ -2387,7 +2627,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadRevisions() {
         const tbody = document.getElementById('revisions-table-body');
-        if (!tbody || !isServerBackend()) return;
+        if (!tbody) return;
+        if (!isServerBackend()) {
+            try {
+                const commits = await githubApiRequest(
+                    `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?path=site-content.json&per_page=15`,
+                    getSavedGithubToken()
+                );
+                if (!Array.isArray(commits) || !commits.length) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:32px; color:var(--ed-text-muted);">No published GitHub snapshots found yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = commits.map(c => {
+                    const sha = c.sha || '';
+                    const msg = (c.commit && c.commit.message) ? c.commit.message.split('\n')[0] : 'Published update';
+                    const dt = (c.commit && c.commit.author && c.commit.author.date) ? new Date(c.commit.author.date).toLocaleString() : '-';
+                    return `
+                        <tr>
+                            <td style="font-family:monospace; color:var(--ed-cyan);" title="${cms.escapeHtml(sha)}">${cms.escapeHtml(sha.slice(0, 7))} — <span style="font-family:inherit; color:var(--ed-text);">${cms.escapeHtml(msg)}</span></td>
+                            <td>${cms.escapeHtml(dt)}</td>
+                            <td>GitHub Commit</td>
+                            <td>
+                                <button type="button" class="ed-btn ed-btn--ghost ed-btn--sm gh-rev-restore-btn" data-sha="${cms.escapeHtml(sha)}">
+                                    <i class="fa-solid fa-clock-rotate-left"></i> Load Snapshot
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tbody.querySelectorAll('.gh-rev-restore-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const sha = btn.getAttribute('data-sha');
+                        if (!confirm(`Load site-content.json from commit ${sha.slice(0, 7)} into the studio?`)) return;
+                        try {
+                            const fileMeta = await githubApiRequest(
+                                `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/site-content.json?ref=${encodeURIComponent(sha)}`,
+                                getSavedGithubToken()
+                            );
+                            let rawJsonText = '';
+                            if (fileMeta && fileMeta.content) {
+                                rawJsonText = base64ToUtf8(fileMeta.content);
+                            } else if (fileMeta && fileMeta.sha) {
+                                const blob = await githubApiRequest(`/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/blobs/${fileMeta.sha}`, getSavedGithubToken());
+                                rawJsonText = base64ToUtf8(blob.content);
+                            }
+                            const parsed = JSON.parse(rawJsonText);
+                            pushHistorySnapshot(true);
+                            siteContent = cms.mergeWithDefaults(parsed, defaultContent);
+                            setDirty(true);
+                            syncPreview('all');
+                            renderInspector();
+                            showToast(`Loaded commit ${sha.slice(0, 7)}. Click Save & Publish or Push Live to apply.`, 'success');
+                        } catch (err) {
+                            showToast('Failed to load snapshot: ' + err.message, 'error');
+                        }
+                    });
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:var(--ed-text-muted);">Could not load GitHub history (${cms.escapeHtml(err.message)}).</td></tr>`;
+            }
+            return;
+        }
         try {
             const res = await apiFetch('revisions', { cache: 'no-store' });
             const data = await res.json();
@@ -2494,44 +2795,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     : `<strong>Pushed Live to GitHub!</strong><br>Updated ${(data.filesUpdated || []).length} file(s).<br><a href="${cms.escapeHtml(data.commitUrl)}" target="_blank" style="color:var(--ed-gold); text-decoration:underline;">View Commit</a> • <a href="${cms.escapeHtml(data.liveUrl)}" target="_blank" style="color:var(--ed-cyan); text-decoration:underline;">Open GitHub Pages</a>`;
                 showToast('Pushed live to GitHub!', 'success');
             } else {
-                // Direct browser-side GitHub API fallback for site-content.json & site-content.js
+                // Direct browser-side atomic Git Data API commit for site-content.json & site-content.js
                 if (!token) throw new Error('Enter a GitHub Personal Access Token (repo scope) to push from browser.');
-                const pushSingle = async (path, textContent) => {
-                    const api = `https://api.github.com/repos/th3ankit/antarikshdarshan/contents/${path}`;
-                    const getRes = await fetch(`${api}?ref=main`, {
-                        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
-                    });
-                    const meta = getRes.ok ? await getRes.json() : {};
-                    const b64 = btoa(unescape(encodeURIComponent(textContent)));
-                    const putRes = await fetch(api, {
-                        method: 'PUT',
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                            Accept: 'application/vnd.github+json',
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            message: message || 'CMS update via Elementor Studio',
-                            content: b64,
-                            branch: 'main',
-                            ...(meta.sha ? { sha: meta.sha } : {})
-                        })
-                    });
-                    if (!putRes.ok) {
-                        const errJson = await putRes.json().catch(() => ({}));
-                        throw new Error(errJson.message || `Failed pushing ${path}`);
-                    }
-                };
-                const jsonText = JSON.stringify(siteContent, null, 2);
-                const jsText = `/* Auto-generated by Antariksh Darshan CMS */\nwindow.SITE_CONTENT = ${jsonText};\n`;
-                await pushSingle('site-content.json', jsonText);
-                await pushSingle('site-content.js', jsText);
+                const data = await pushBrowserContentToGitHub(token, message);
+                updateStatusPill(window.location.hostname.endsWith('github.io') ? 'GitHub Pages Live' : 'Live Browser Mode', false);
 
                 ghResultBox.style.display = 'block';
                 ghResultBox.style.background = 'rgba(34, 197, 94, 0.14)';
                 ghResultBox.style.border = '1px solid rgba(34, 197, 94, 0.45)';
-                ghResultBox.innerHTML = '<strong>Pushed Live!</strong><br>Updated <code>site-content.json</code> &amp; <code>site-content.js</code> on <code>main</code>.';
-                showToast('Pushed content to GitHub!', 'success');
+                ghResultBox.innerHTML = data.upToDate
+                    ? `<strong>Already Up to Date!</strong><br>No differences detected against <code>main</code>.`
+                    : `<strong>Pushed Live to GitHub!</strong><br>Committed ${(data.filesUpdated || []).join(' &amp; ')} to <code>main</code>. GitHub Pages updates within ~30–60s.<br><a href="${cms.escapeHtml(data.commitUrl)}" target="_blank" style="color:var(--ed-gold); text-decoration:underline;">View Commit</a> • <a href="${cms.escapeHtml(data.liveUrl)}" target="_blank" style="color:var(--ed-cyan); text-decoration:underline;">Open GitHub Pages</a>`;
+                showToast('Pushed live to GitHub!', 'success');
             }
         } catch (err) {
             ghResultBox.style.display = 'block';

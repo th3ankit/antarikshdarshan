@@ -1446,7 +1446,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bottomEl) {
             const copy = L(content, lang, ft.copyright, defFt.copyright, 'sections.footer.copyright', 'footer.copyright');
             const sub = L(content, lang, ft.subtitle, defFt.subtitle, 'sections.footer.subtitle', 'footer.subtitle');
-            bottomEl.innerHTML = `<p>${cms.sanitizeHtml(copy)}</p><p>${cms.sanitizeHtml(sub)}</p>`;
+            bottomEl.innerHTML = `<p>${cms.sanitizeHtml(copy)}</p><div class="footer-bottom__right"><p>${cms.sanitizeHtml(sub)}</p><a href="admin.html" class="footer-admin-link" title="Open Elementor Visual Studio"><i class="fa-solid fa-wand-magic-sparkles"></i> Studio</a></div>`;
         }
     }
 
@@ -1513,17 +1513,50 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // 8. LIVE CONTENT FETCH & FIREBASE SYNC
     // ==========================================
+    function getBrowserPublishedIfNewer(liveUpdatedAt) {
+        try {
+            const hasSession = sessionStorage.getItem('antariksh_static_auth') === '1'
+                || (() => {
+                    const p = localStorage.getItem('antariksh_static_auth_persist');
+                    if (!p) return false;
+                    const parsedP = JSON.parse(p);
+                    return Boolean(parsedP && parsedP.exp > Date.now());
+                })()
+                || urlParams.has('preview');
+            if (!hasSession) return null;
+            const raw = localStorage.getItem('antariksh_cms_browser_published');
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || !parsed.sections) return null;
+            const localTime = Date.parse(parsed.updatedAt || '');
+            const liveTime = Date.parse(liveUpdatedAt || '');
+            if (!Number.isNaN(localTime) && (Number.isNaN(liveTime) || localTime > liveTime)) {
+                return parsed;
+            }
+            if (!Number.isNaN(localTime) && !Number.isNaN(liveTime) && liveTime >= localTime) {
+                localStorage.removeItem('antariksh_cms_browser_published');
+            }
+        } catch (_) {}
+        return null;
+    }
+
     async function loadFreshJson() {
         if (isEditorMode || !window.location.protocol.startsWith('http')) return;
+        let liveJson = null;
         try {
             const res = await fetch(`site-content.json?t=${Date.now()}`, { cache: 'no-store' });
-            if (!res.ok) return;
-            const json = await res.json();
-            if (json && (!activeContent || json.updatedAt !== activeContent.updatedAt)) {
-                renderSiteContent(json, currentLang);
+            if (res.ok) {
+                liveJson = await res.json();
             }
         } catch (_) {
             // Static / offline fallback already rendered
+        }
+        const localOverride = getBrowserPublishedIfNewer(
+            (liveJson && liveJson.updatedAt) || (activeContent && activeContent.updatedAt)
+        );
+        const chosen = localOverride || liveJson;
+        if (chosen && (!activeContent || chosen.updatedAt !== activeContent.updatedAt)) {
+            renderSiteContent(chosen, currentLang);
         }
     }
 
@@ -1661,8 +1694,23 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.parent !== window) {
             window.parent.postMessage({ type: 'CMS_PREVIEW_READY' }, '*');
         }
-    } else if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-        // Discreet floating studio button for local development
+    } else if (
+        ['localhost', '127.0.0.1'].includes(window.location.hostname) ||
+        urlParams.has('admin') ||
+        urlParams.has('edit') ||
+        (() => {
+            try {
+                if (sessionStorage.getItem('antariksh_static_auth') === '1') return true;
+                const persistRaw = localStorage.getItem('antariksh_static_auth_persist');
+                if (persistRaw) {
+                    const persist = JSON.parse(persistRaw);
+                    if (persist && persist.exp > Date.now()) return true;
+                }
+            } catch (_) {}
+            return false;
+        })()
+    ) {
+        // Floating Elementor studio button (visible on localhost, ?edit/?admin, or active studio session)
         const fab = document.createElement('a');
         fab.href = 'admin.html';
         fab.className = 'cms-local-edit-fab';
