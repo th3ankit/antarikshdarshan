@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T15:29:22.033Z",
+  "updatedAt": "2026-12-19T15:50:22.415Z",
   "global": {
     "pageTitle": "Antariksh Darshan | Premium Astrotourism & Space Science Initiatives by Space India",
     "colors": {
@@ -909,6 +909,10 @@
         {
           "icon": "fa-brands fa-linkedin-in",
           "url": "https://www.linkedin.com/company/space-india/"
+        },
+        {
+          "icon": "fa-brands fa-youtube",
+          "url": "https://www.youtube.com/user/SpaceinternetTV"
         }
       ],
       "copyright": "© 2026 Space Technology and Education Pvt. Ltd. (Space India). All rights reserved.",
