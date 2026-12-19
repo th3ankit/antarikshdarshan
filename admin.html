@@ -3,314 +3,427 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Antariksh Darshan - Admin Dashboard</title>
-    <!-- Fonts & Icons -->
+    <title>Antariksh Darshan — Elementor Visual Builder Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Existing styles + Admin styles -->
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="editor.css?v=2">
+    <link rel="icon" type="image/png" href="https://space-india.com/wp-content/uploads/2022/07/favicon.png">
 </head>
-<body class="admin-body">
+<body>
+    <!-- PASSWORD GATE OVERLAY -->
+    <div id="ed-login-gate" class="ed-login-gate">
+        <div class="ed-login-card">
+            <div class="ed-login-card__brand">
+                <div class="ed-login-card__logo"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                    <div class="ed-login-card__title">Antariksh Darshan Studio</div>
+                    <div class="ed-login-card__sub">Protected Visual Backend • Sign in to continue</div>
+                </div>
+            </div>
 
-    <!-- Loading State Overlay -->
-    <div id="loader-overlay" class="admin-loader-overlay">
-        <div class="admin-spinner"></div>
-        <div id="loader-text" class="admin-loader-text">Loading admin desk...</div>
+            <div id="login-error-box" class="ed-login-error"></div>
+
+            <form id="ed-login-form" style="display:flex; flex-direction:column; gap:14px;">
+                <div class="ed-field">
+                    <label class="ed-label" for="login-username">Username</label>
+                    <input type="text" id="login-username" class="ed-input" value="admin" required autocomplete="username">
+                </div>
+                <div class="ed-field">
+                    <label class="ed-label" for="login-password">Admin Password</label>
+                    <div class="ed-password-wrap">
+                        <input type="password" id="login-password" class="ed-input" placeholder="Enter backend password" required autocomplete="current-password">
+                        <button type="button" id="toggle-login-pw" class="ed-password-eye" title="Show/Hide Password">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12px; color: var(--ed-text-muted); cursor:pointer;">
+                    <input type="checkbox" id="login-remember" checked> Keep me signed in for 7 days
+                </label>
+                <button type="submit" id="login-submit-btn" class="ed-btn ed-btn--gold" style="justify-content:center; padding:10px 14px; font-size:13px;">
+                    <i class="fa-solid fa-unlock-keyhole"></i> Unlock Visual Studio
+                </button>
+            </form>
+
+            <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--ed-border); display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--ed-text-muted);">
+                <a href="index.html" style="color:var(--ed-cyan); text-decoration:none;"><i class="fa-solid fa-arrow-left"></i> View Live Landing Page</a>
+                <span id="login-backend-hint">Checking server...</span>
+            </div>
+        </div>
     </div>
 
-    <!-- Admin Header -->
-    <header class="admin-header">
-        <div class="admin-header__brand">
-            <i class="fa-solid fa-satellite-dish" style="color: var(--clr-heritage-gold); font-size: 1.5rem;"></i>
-            <span class="admin-header__title">Antariksh Darshan Admin Desk</span>
+    <!-- PROTECTED ELEMENTOR STUDIO SHELL -->
+    <div id="ed-studio-shell" style="display: none; height: 100vh; flex-direction: column;">
+    <!-- Top Elementor Studio Bar -->
+    <header class="ed-topbar">
+        <div class="ed-topbar__left">
+            <div class="ed-brand">
+                <div class="ed-brand__logo"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div>
+                    <div class="ed-brand__title">Antariksh Darshan</div>
+                    <div class="ed-brand__sub">Visual Page Builder</div>
+                </div>
+            </div>
+
+            <div class="ed-mode-pills">
+                <button type="button" class="ed-mode-pill active" data-view="builder-view">
+                    <i class="fa-solid fa-layer-group"></i> Page Builder
+                </button>
+                <button type="button" class="ed-mode-pill" data-view="leads-view">
+                    <i class="fa-solid fa-inbox"></i> Leads <span class="ed-badge-count" id="leads-count-badge">0</span>
+                </button>
+                <button type="button" class="ed-mode-pill" data-view="media-view">
+                    <i class="fa-solid fa-photo-film"></i> Media Library
+                </button>
+                <button type="button" class="ed-mode-pill" data-view="revisions-view">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Revisions
+                </button>
+            </div>
         </div>
-        <div class="admin-header__actions">
-            <a href="index.html" class="admin-btn admin-btn--outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
-                <i class="fa-solid fa-arrow-left"></i> View Live Site
+
+        <div class="ed-topbar__center">
+            <div class="ed-device-switcher" title="Preview Device Width">
+                <button type="button" class="ed-icon-btn active" data-device="desktop" title="Desktop View"><i class="fa-solid fa-desktop"></i></button>
+                <button type="button" class="ed-icon-btn" data-device="tablet" title="Tablet View (768px)"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                <button type="button" class="ed-icon-btn" data-device="mobile" title="Mobile View (390px)"><i class="fa-solid fa-mobile-screen-button"></i></button>
+            </div>
+
+            <div class="ed-lang-wrap" title="Editing & Preview Language">
+                <i class="fa-solid fa-globe"></i>
+                <select id="ed-lang-select" class="ed-lang-select">
+                    <option value="en">EN — English</option>
+                    <option value="hi">HI — हिन्दी</option>
+                    <option value="mr">MR — मराठी</option>
+                    <option value="te">TE — తెలుగు</option>
+                    <option value="ta">TA — தமிழ்</option>
+                    <option value="kn">KN — ಕನ್ನಡ</option>
+                    <option value="pa">PA — ਪੰਜਾਬੀ</option>
+                    <option value="ur">UR — اردو</option>
+                </select>
+            </div>
+
+            <div class="ed-device-switcher">
+                <button type="button" class="ed-icon-btn" id="undo-btn" title="Undo (Ctrl+Z)" disabled><i class="fa-solid fa-rotate-left"></i></button>
+                <button type="button" class="ed-icon-btn" id="redo-btn" title="Redo (Ctrl+Y)" disabled><i class="fa-solid fa-rotate-right"></i></button>
+            </div>
+        </div>
+
+        <div class="ed-topbar__right">
+            <span id="backend-status-pill" class="ed-status-pill">
+                <span class="ed-status-dot"></span>
+                <span id="backend-status-text">Checking Backend...</span>
+            </span>
+
+            <a href="index.html" target="_blank" rel="noopener" class="ed-btn ed-btn--ghost" title="Open Live Site in New Tab">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Preview
             </a>
-            <button id="logout-btn" class="admin-btn admin-btn--outline" style="padding: 0.5rem 1rem; font-size: 0.85rem; display: none;">
-                <i class="fa-solid fa-right-from-bracket"></i> Log Out
+
+            <button type="button" id="open-security-modal-btn" class="ed-btn ed-btn--ghost" title="Security & Change Admin Password">
+                <i class="fa-solid fa-key" style="color: var(--ed-gold);"></i>
+            </button>
+
+            <button type="button" id="open-github-modal-btn" class="ed-btn ed-btn--blue" title="Commit & Push changes live to GitHub Pages">
+                <i class="fa-brands fa-github"></i> Push Live
+            </button>
+
+            <button type="button" id="publish-btn" class="ed-btn ed-btn--gold">
+                <i class="fa-solid fa-floppy-disk"></i> Save &amp; Publish
+            </button>
+
+            <button type="button" id="logout-btn" class="ed-btn ed-btn--ghost" title="Lock & Sign Out">
+                <i class="fa-solid fa-right-from-bracket"></i>
             </button>
         </div>
     </header>
 
-    <!-- 1. LOGIN SCREEN -->
-    <div id="login-wrapper" class="admin-login-wrapper">
-        <div class="admin-card">
-            <h2 class="admin-card__title">Sign In</h2>
-            <p class="admin-card__subtitle">Authenticate to manage website campaigns</p>
-            
-            <form id="login-form">
-                <div class="admin-form-group">
-                    <label for="login-email" class="admin-label">Email Address</label>
-                    <input type="email" id="login-email" class="admin-input" placeholder="admin@space-india.com" required autocomplete="email">
-                </div>
-                <div class="admin-form-group">
-                    <label for="login-password" class="admin-label">Password</label>
-                    <input type="password" id="login-password" class="admin-input" placeholder="••••••••" required autocomplete="current-password">
-                </div>
-                
-                <button type="submit" class="admin-btn admin-btn--block" style="margin-top: 2rem;">
-                    Sign In <i class="fa-solid fa-right-to-bracket"></i>
+    <!-- Main Workspace -->
+    <main class="ed-workspace">
+        <!-- VIEW 1: ELEMENTOR SPLIT-SCREEN BUILDER -->
+        <div id="builder-view" class="ed-view-pane active">
+            <!-- Left Elementor Panel -->
+            <aside class="ed-sidebar" id="ed-sidebar">
+                <button type="button" class="ed-sidebar-toggle" id="sidebar-toggle-btn" title="Collapse/Expand Panel">
+                    <i class="fa-solid fa-chevron-left"></i>
                 </button>
-            </form>
-        </div>
-    </div>
 
-    <!-- 2. MAIN DASHBOARD CONTENT -->
-    <div id="dashboard-wrapper" class="admin-dashboard-wrapper">
-        <!-- Navigation Menu Tabs -->
-        <div class="admin-menu-tabs">
-            <button class="admin-menu-tab active" data-tab="campaigns-tab">
-                <i class="fa-solid fa-earth-asia"></i> Manage Campaigns
-            </button>
-            <button class="admin-menu-tab" data-tab="gallery-tab">
-                <i class="fa-solid fa-images"></i> Manage Gallery
-            </button>
-        </div>
-
-        <!-- TAB CONTENT: CAMPAIGNS -->
-        <div id="campaigns-tab" class="admin-tab-content" style="display: block;">
-            <div class="admin-grid">
-                <!-- Left: List of campaigns -->
-                <div class="admin-section-card">
-                    <h3 class="admin-section-title">Active Campaigns</h3>
-                    <div id="campaigns-list" class="admin-items-list">
-                        <!-- Filled dynamically -->
-                        <div style="color: var(--clr-text-muted); text-align: center; padding: 2rem;">No campaigns found. Add one to get started.</div>
+                <div class="ed-inspector-head">
+                    <div class="ed-inspector-head__title" id="inspector-title">
+                        <i class="fa-solid fa-cubes"></i>
+                        <span>Page Sections</span>
                     </div>
-                </div>
-
-                <!-- Right: Form to add/edit campaign -->
-                <div class="admin-section-card">
-                    <h3 id="campaign-form-title" class="admin-section-title">Add New Campaign</h3>
-                    <form id="campaign-form">
-                        <input type="hidden" id="campaign-id">
-                        
-                        <!-- Order & Media -->
-                        <div class="admin-row">
-                            <div class="admin-form-group">
-                                <label for="camp-order" class="admin-label">Display Order</label>
-                                <input type="number" id="camp-order" class="admin-input" value="1" min="1" required>
-                            </div>
-                            <div class="admin-form-group">
-                                <label for="camp-video-url" class="admin-label">Video URL (MP4)</label>
-                                <input type="url" id="camp-video-url" class="admin-input" placeholder="e.g. assets/jaipur-space-day.mp4">
-                            </div>
-                        </div>
-
-                        <!-- Localized Language Fields Container -->
-                        <div class="admin-form-group" style="margin-top: 1.5rem;">
-                            <label class="admin-label">Localized Copy (Enter text per language)</label>
-                            
-                            <!-- Language select tabs -->
-                            <div class="admin-lang-tabs">
-                                <button type="button" class="admin-lang-tab active" data-lang="en">EN</button>
-                                <button type="button" class="admin-lang-tab" data-lang="hi">HI</button>
-                                <button type="button" class="admin-lang-tab" data-lang="mr">MR</button>
-                                <button type="button" class="admin-lang-tab" data-lang="te">TE</button>
-                                <button type="button" class="admin-lang-tab" data-lang="ta">TA</button>
-                                <button type="button" class="admin-lang-tab" data-lang="kn">KN</button>
-                                <button type="button" class="admin-lang-tab" data-lang="pa">PA</button>
-                                <button type="button" class="admin-lang-tab" data-lang="ur">UR</button>
-                            </div>
-
-                            <!-- English Fields -->
-                            <div class="admin-lang-content active" data-lang-panel="en">
-                                <div class="admin-row">
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Tab Title (Short)</label>
-                                        <input type="text" id="camp-tabTitle-en" class="admin-input" placeholder="Hamirpur 2026">
-                                    </div>
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Badge</label>
-                                        <input type="text" id="camp-badge-en" class="admin-input" placeholder="Flagship Campaign">
-                                    </div>
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Campaign Title</label>
-                                    <input type="text" id="camp-title-en" class="admin-input" placeholder="Antariksh Darshan: Hamirpur" required>
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Card Subtitle Description (Hero)</label>
-                                    <textarea id="camp-desc-en" class="admin-input" placeholder="Brief summary for sidebar card..." required></textarea>
-                                </div>
-                                <div class="admin-row">
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Stat 1 Value</label>
-                                        <input type="text" id="camp-statVal1-en" class="admin-input" placeholder="1,000+">
-                                    </div>
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Stat 1 Label</label>
-                                        <input type="text" id="camp-statLabel1-en" class="admin-input" placeholder="Students daily">
-                                    </div>
-                                </div>
-                                <div class="admin-row">
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Stat 2 Value</label>
-                                        <input type="text" id="camp-statVal2-en" class="admin-input" placeholder="5 Days">
-                                    </div>
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Stat 2 Label</label>
-                                        <input type="text" id="camp-statLabel2-en" class="admin-input" placeholder="Site Activation">
-                                    </div>
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Paragraph 1 (Main content)</label>
-                                    <textarea id="camp-paragraph1-en" class="admin-input" placeholder="Story paragraph 1..." required></textarea>
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Paragraph 2</label>
-                                    <textarea id="camp-paragraph2-en" class="admin-input" placeholder="Story paragraph 2..."></textarea>
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Video Caption</label>
-                                    <input type="text" id="camp-videoCaption-en" class="admin-input" placeholder="Official Event Video: ...">
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Paragraph 3</label>
-                                    <textarea id="camp-paragraph3-en" class="admin-input" placeholder="Story paragraph 3..."></textarea>
-                                </div>
-                                <div class="admin-row">
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Image 1 Caption</label>
-                                        <input type="text" id="camp-imageCaption1-en" class="admin-input" placeholder="Caption for image 1">
-                                    </div>
-                                    <div class="admin-form-group">
-                                        <label class="admin-label">Image 2 Caption</label>
-                                        <input type="text" id="camp-imageCaption2-en" class="admin-input" placeholder="Caption for image 2">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Localized Language Panel Template (Created programmatically for other languages) -->
-                            <div class="admin-lang-content" data-lang-panel="hi"></div>
-                            <div class="admin-lang-content" data-lang-panel="mr"></div>
-                            <div class="admin-lang-content" data-lang-panel="te"></div>
-                            <div class="admin-lang-content" data-lang-panel="ta"></div>
-                            <div class="admin-lang-content" data-lang-panel="kn"></div>
-                            <div class="admin-lang-content" data-lang-panel="pa"></div>
-                            <div class="admin-lang-content" data-lang-panel="ur"></div>
-                        </div>
-
-                        <!-- Direct Campaign Image Uploader -->
-                        <div class="admin-form-group" style="margin-top: 2rem;">
-                            <label class="admin-label">Campaign Images (Upload up to 2 images)</label>
-                            <div id="campaign-dropzone" class="admin-dropzone">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <div class="admin-dropzone__text">Drag & drop images here, or <strong>click to browse</strong></div>
-                                <input type="file" id="campaign-file-input" style="display: none;" accept="image/*" multiple>
-                            </div>
-                            <div id="campaign-images-previews" style="display: flex; flex-direction: column; gap: 0.5rem;">
-                                <!-- Previews of uploaded images -->
-                            </div>
-                        </div>
-
-                        <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
-                            <button type="submit" class="admin-btn">
-                                <i class="fa-solid fa-floppy-disk"></i> Save Campaign
-                            </button>
-                            <button type="button" id="cancel-campaign-btn" class="admin-btn admin-btn--outline" style="display: none;">
-                                Cancel
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT: GALLERY -->
-        <div id="gallery-tab" class="admin-tab-content" style="display: none;">
-            <div class="admin-grid">
-                <!-- Left: List of gallery items -->
-                <div class="admin-section-card">
-                    <h3 class="admin-section-title">Gallery Photos</h3>
-                    <div id="gallery-list" class="admin-items-list">
-                        <!-- Filled dynamically -->
-                        <div style="color: var(--clr-text-muted); text-align: center; padding: 2rem;">No gallery photos found. Upload one to get started.</div>
-                    </div>
-                </div>
-
-                <!-- Right: Form to add gallery item -->
-                <div class="admin-section-card">
-                    <h3 class="admin-section-title">Upload New Photo</h3>
-                    <form id="gallery-form">
-                        <!-- Direct Image Uploader -->
-                        <div class="admin-form-group">
-                            <label class="admin-label">Gallery Photo</label>
-                            <div id="gallery-dropzone" class="admin-dropzone">
-                                <i class="fa-solid fa-image" style="font-size: 2.25rem;"></i>
-                                <div class="admin-dropzone__text">Drag & drop an image here, or <strong>click to browse</strong></div>
-                                <input type="file" id="gallery-file-input" style="display: none;" accept="image/*" required>
-                            </div>
-                            <div id="gallery-image-preview" style="display: none;" class="admin-file-preview">
-                                <img id="gallery-preview-img" src="" alt="Preview">
-                                <div class="admin-file-preview__info">
-                                    <div id="gallery-preview-name" class="admin-file-preview__name">filename.jpg</div>
-                                    <div id="gallery-preview-size" class="admin-file-preview__size">0 KB</div>
-                                </div>
-                                <button type="button" id="remove-gallery-preview" class="admin-file-preview__remove">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Localized Fields (Title & Location) -->
-                        <div class="admin-form-group" style="margin-top: 1.5rem;">
-                            <label class="admin-label">Photo Description per Language</label>
-                            
-                            <div class="admin-lang-tabs">
-                                <button type="button" class="admin-lang-tab active" data-lang="en">EN</button>
-                                <button type="button" class="admin-lang-tab" data-lang="hi">HI</button>
-                                <button type="button" class="admin-lang-tab" data-lang="mr">MR</button>
-                                <button type="button" class="admin-lang-tab" data-lang="te">TE</button>
-                                <button type="button" class="admin-lang-tab" data-lang="ta">TA</button>
-                                <button type="button" class="admin-lang-tab" data-lang="kn">KN</button>
-                                <button type="button" class="admin-lang-tab" data-lang="pa">PA</button>
-                                <button type="button" class="admin-lang-tab" data-lang="ur">UR</button>
-                            </div>
-
-                            <!-- English Form Panel -->
-                            <div class="admin-lang-content active" data-lang-panel="en">
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Photo Caption Title</label>
-                                    <input type="text" id="gal-title-en" class="admin-input" placeholder="e.g. VIP Telescope Session" required>
-                                </div>
-                                <div class="admin-form-group">
-                                    <label class="admin-label">Location Tag</label>
-                                    <input type="text" id="gal-location-en" class="admin-input" placeholder="e.g. Jantar Mantar, Jaipur" required>
-                                </div>
-                            </div>
-
-                            <!-- Programmatic Localized Panels -->
-                            <div class="admin-lang-content" data-lang-panel="hi"></div>
-                            <div class="admin-lang-content" data-lang-panel="mr"></div>
-                            <div class="admin-lang-content" data-lang-panel="te"></div>
-                            <div class="admin-lang-content" data-lang-panel="ta"></div>
-                            <div class="admin-lang-content" data-lang-panel="kn"></div>
-                            <div class="admin-lang-content" data-lang-panel="pa"></div>
-                            <div class="admin-lang-content" data-lang-panel="ur"></div>
-                        </div>
-
-                        <button type="submit" class="admin-btn" style="margin-top: 2rem;">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> Upload to Gallery
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" id="back-to-sections-btn" class="ed-btn ed-btn--ghost ed-btn--sm" style="display: none;">
+                            <i class="fa-solid fa-grip"></i> Sections
                         </button>
-                    </form>
+                        <button type="button" id="scroll-to-section-btn" class="ed-btn ed-btn--ghost ed-btn--sm" style="display: none;" title="Scroll preview to this section">
+                            <i class="fa-solid fa-crosshairs"></i>
+                        </button>
+                    </div>
                 </div>
+
+                <!-- 3 Elementor Tabs (shown when editing a section) -->
+                <div class="ed-inspector-tabs" id="inspector-tabs" style="display: none;">
+                    <button type="button" class="ed-inspector-tab active" data-ed-tab="content">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Content</span>
+                    </button>
+                    <button type="button" class="ed-inspector-tab" data-ed-tab="style">
+                        <i class="fa-solid fa-palette"></i>
+                        <span>Style</span>
+                    </button>
+                    <button type="button" class="ed-inspector-tab" data-ed-tab="advanced">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Advanced</span>
+                    </button>
+                </div>
+
+                <div class="ed-inspector-body" id="inspector-body">
+                    <!-- Rendered dynamically by admin.js -->
+                </div>
+
+                <div class="ed-inspector-foot">
+                    <span id="unsaved-indicator" style="font-size: 11px; color: var(--ed-text-muted);">
+                        All changes saved
+                    </span>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" id="export-json-btn" class="ed-btn ed-btn--ghost ed-btn--sm" title="Export full site JSON">
+                            <i class="fa-solid fa-download"></i> Export
+                        </button>
+                        <button type="button" id="import-json-btn" class="ed-btn ed-btn--ghost ed-btn--sm" title="Import site JSON">
+                            <i class="fa-solid fa-upload"></i> Import
+                        </button>
+                        <input type="file" id="import-json-file" accept=".json" style="display: none;">
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Live Interactive Canvas -->
+            <section class="ed-canvas-stage" id="ed-canvas-stage">
+                <iframe id="preview-frame" class="ed-preview-frame" data-src="index.html?editor=1" title="Live Page Preview"></iframe>
+            </section>
+        </div>
+
+        <!-- VIEW 2: LEADS / PARTNER FORM INBOX -->
+        <div id="leads-view" class="ed-view-pane">
+            <div class="ed-full-panel">
+                <div class="ed-panel-container">
+                    <div class="ed-panel-header">
+                        <div>
+                            <h1 class="ed-panel-title">Partner With Us — Leads &amp; Inquiries</h1>
+                            <p class="ed-panel-sub">Submissions captured from your Partner With Us form via local backend.</p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" id="refresh-leads-btn" class="ed-btn ed-btn--ghost"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                            <button type="button" id="export-leads-csv-btn" class="ed-btn ed-btn--gold"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                        </div>
+                    </div>
+                    <div class="ed-table-wrap">
+                        <table class="ed-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Contact &amp; Organisation</th>
+                                    <th>Details</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leads-table-body">
+                                <tr><td colspan="5" style="text-align:center; padding: 32px; color: var(--ed-text-muted);">Loading inquiries...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: MEDIA LIBRARY -->
+        <div id="media-view" class="ed-view-pane">
+            <div class="ed-full-panel">
+                <div class="ed-panel-container">
+                    <div class="ed-panel-header">
+                        <div>
+                            <h1 class="ed-panel-title">Media &amp; Assets Library</h1>
+                            <p class="ed-panel-sub">Upload new images/videos directly into <code>assets/uploads/</code> or browse project assets.</p>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <input type="text" id="media-view-search" class="ed-input" style="width: 220px;" placeholder="Filter media files...">
+                            <button type="button" id="media-view-upload-btn" class="ed-btn ed-btn--gold"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Media</button>
+                            <input type="file" id="media-view-file-input" accept="image/*,video/mp4,video/webm" multiple style="display: none;">
+                        </div>
+                    </div>
+                    <div id="media-view-dropzone" class="ed-dropzone" style="margin-bottom: 18px;">
+                        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 24px; color: var(--ed-gold); margin-bottom: 6px;"></i>
+                        <div style="font-weight: 700;">Drag &amp; drop images or MP4 videos here to upload</div>
+                        <div style="font-size: 11px; color: var(--ed-text-muted); margin-top: 4px;">Saved automatically inside <code>assets/uploads/</code> for real-time preview and GitHub deployment</div>
+                    </div>
+                    <div id="media-view-grid" class="ed-asset-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: REVISIONS HISTORY -->
+        <div id="revisions-view" class="ed-view-pane">
+            <div class="ed-full-panel">
+                <div class="ed-panel-container">
+                    <div class="ed-panel-header">
+                        <div>
+                            <h1 class="ed-panel-title">Revision History &amp; Snapshots</h1>
+                            <p class="ed-panel-sub">Every time you click Save &amp; Publish, the previous layout is backed up automatically.</p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" id="factory-reset-btn" class="ed-btn ed-btn--danger"><i class="fa-solid fa-triangle-exclamation"></i> Reset Entire Site to Defaults</button>
+                        </div>
+                    </div>
+                    <div class="ed-table-wrap">
+                        <table class="ed-table">
+                            <thead>
+                                <tr>
+                                    <th>Snapshot</th>
+                                    <th>Saved At</th>
+                                    <th>Size</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="revisions-table-body">
+                                <tr><td colspan="4" style="text-align:center; padding: 32px; color: var(--ed-text-muted);">Loading snapshots...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL: MEDIA PICKER -->
+    <div id="media-modal" class="ed-modal-backdrop">
+        <div class="ed-modal">
+            <div class="ed-modal__head">
+                <div class="ed-modal__title"><i class="fa-solid fa-photo-film" style="color: var(--ed-gold);"></i> Choose or Upload Media</div>
+                <button type="button" class="ed-icon-btn" data-close-modal="media-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ed-modal__body">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <input type="text" id="modal-media-search" class="ed-input" style="flex: 1; min-width: 180px;" placeholder="Search filenames or folders...">
+                    <select id="modal-media-filter" class="ed-select" style="width: 140px;">
+                        <option value="all">All Media</option>
+                        <option value="image">Images Only</option>
+                        <option value="video">Videos Only</option>
+                        <option value="uploads">My Uploads</option>
+                    </select>
+                    <button type="button" id="modal-upload-btn" class="ed-btn ed-btn--gold"><i class="fa-solid fa-cloud-arrow-up"></i> Upload New</button>
+                    <input type="file" id="modal-upload-input" accept="image/*,video/mp4,video/webm" style="display: none;">
+                </div>
+                <div id="modal-media-grid" class="ed-asset-grid"></div>
             </div>
         </div>
     </div>
 
-    <!-- Firebase CDN compat libraries -->
+    <!-- MODAL: ICON PICKER -->
+    <div id="icon-modal" class="ed-modal-backdrop">
+        <div class="ed-modal">
+            <div class="ed-modal__head">
+                <div class="ed-modal__title"><i class="fa-solid fa-icons" style="color: var(--ed-gold);"></i> Select Icon</div>
+                <button type="button" class="ed-icon-btn" data-close-modal="icon-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ed-modal__body">
+                <input type="text" id="icon-search-input" class="ed-input" placeholder="Search icons (e.g. rocket, sun, shield, telescope, envelope)...">
+                <div id="icon-picker-grid" class="ed-icon-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PUSH LIVE TO GITHUB -->
+    <div id="github-modal" class="ed-modal-backdrop">
+        <div class="ed-modal ed-modal--sm">
+            <div class="ed-modal__head">
+                <div class="ed-modal__title"><i class="fa-brands fa-github" style="color: var(--ed-gold);"></i> Push Live to GitHub &amp; GitHub Pages</div>
+                <button type="button" class="ed-icon-btn" data-close-modal="github-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ed-modal__body">
+                <p style="color: var(--ed-text-muted); line-height: 1.55;">
+                    Publish your saved layout, copy, and uploaded media directly to <strong style="color:#fff;">th3ankit/antarikshdarshan</strong> (<code>main</code>), updating your live GitHub Pages site automatically.
+                </p>
+                <div class="ed-field">
+                    <label class="ed-label">Commit Message</label>
+                    <input type="text" id="gh-commit-msg" class="ed-input" value="Update Antariksh Darshan sections via Elementor Studio">
+                </div>
+                <div class="ed-field">
+                    <label class="ed-label">Push Scope</label>
+                    <select id="gh-scope-select" class="ed-select">
+                        <option value="full">Full Project + Content &amp; Uploads (Recommended first time)</option>
+                        <option value="content">Published Content &amp; Uploaded Media Only (Fast)</option>
+                    </select>
+                </div>
+                <div class="ed-field" id="gh-token-field">
+                    <label class="ed-label">
+                        <span>GitHub Personal Access Token (PAT)</span>
+                        <span class="ed-label-hint">Stored only in your browser</span>
+                    </label>
+                    <input type="password" id="gh-token-input" class="ed-input" placeholder="ghp_... or github_pat_...">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:11px; color: var(--ed-text-muted); margin-top:4px; cursor:pointer;">
+                        <input type="checkbox" id="gh-remember-token" checked> Remember token in local browser storage
+                    </label>
+                </div>
+                <div id="gh-push-result" style="display: none; padding: 10px; border-radius: 6px; font-size: 12px; line-height: 1.5;"></div>
+            </div>
+            <div class="ed-modal__foot">
+                <button type="button" class="ed-btn ed-btn--ghost" data-close-modal="github-modal">Cancel</button>
+                <button type="button" id="gh-push-confirm-btn" class="ed-btn ed-btn--gold">
+                    <i class="fa-solid fa-rocket"></i> Save &amp; Push Live Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SECURITY & CHANGE PASSWORD -->
+    <div id="security-modal" class="ed-modal-backdrop">
+        <div class="ed-modal ed-modal--sm">
+            <div class="ed-modal__head">
+                <div class="ed-modal__title"><i class="fa-solid fa-key" style="color: var(--ed-gold);"></i> Backend Security &amp; Password</div>
+                <button type="button" class="ed-icon-btn" data-close-modal="security-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ed-modal__body">
+                <div id="sec-status-banner" style="padding:10px; border-radius:6px; background:rgba(0, 102, 255, 0.14); border:1px solid rgba(0, 194, 255, 0.3); font-size:12px; line-height:1.5;"></div>
+                <form id="change-password-form" style="display:flex; flex-direction:column; gap:12px;">
+                    <div class="ed-field">
+                        <label class="ed-label" for="sec-new-username">Admin Username</label>
+                        <input type="text" id="sec-new-username" class="ed-input" value="admin" required>
+                    </div>
+                    <div class="ed-field">
+                        <label class="ed-label" for="sec-current-pw">Current Password</label>
+                        <input type="password" id="sec-current-pw" class="ed-input" required placeholder="Enter current password">
+                    </div>
+                    <div class="ed-field">
+                        <label class="ed-label" for="sec-new-pw">New Password (min 6 chars)</label>
+                        <input type="password" id="sec-new-pw" class="ed-input" required minlength="6" placeholder="Choose a strong new password">
+                    </div>
+                    <div class="ed-field">
+                        <label class="ed-label" for="sec-confirm-pw">Confirm New Password</label>
+                        <input type="password" id="sec-confirm-pw" class="ed-input" required minlength="6" placeholder="Re-enter new password">
+                    </div>
+                    <div id="sec-pw-msg" style="display:none; padding:9px 11px; border-radius:6px; font-size:12px;"></div>
+                    <button type="submit" class="ed-btn ed-btn--gold" style="justify-content:center;">
+                        <i class="fa-solid fa-shield-check"></i> Update Credentials
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    </div> <!-- /#ed-studio-shell -->
+
+    <div id="ed-toast-stack" class="ed-toast-stack"></div>
+
+    <!-- Shared Schema + Live Content + Firebase + Studio Controller -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
-    <!-- Firebase config credentials -->
     <script src="firebase-config.js?v=1"></script>
-    <!-- Dashboard Core Code -->
-    <script src="admin.js?v=1"></script>
+    <script src="cms-shared.js?v=1"></script>
+    <script src="site-content.js?v=1"></script>
+    <script src="translations.js?v=3"></script>
+    <script src="admin.js?v=3"></script>
 </body>
 </html>

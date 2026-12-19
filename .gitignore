@@ -2,3 +2,9 @@
 venv/
 *.pyc
 __pycache__/
+.cms-backups/
+.cms-auth.json
+.cms-ratelimit.json
+submissions.json
+.env
+.env.local

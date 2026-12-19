@@ -1,0 +1,28 @@
+# Antariksh Darshan — Apache / WordPress Subdomain Security & Routing Rules
+
+# Prefer index.html when uploaded to a clean subdomain root or subfolder
+DirectoryIndex index.html index.php
+
+# Protect private CMS credentials, backups, and inquiry leads from public download
+<FilesMatch "^(\.cms-auth\.json|\.cms-ratelimit\.json|submissions\.json|\.env.*|server\.js)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Block direct HTTP access to snapshot backup files
+    RewriteRule ^\.cms-backups(/|$) - [F,L]
+</IfModule>
+
+# Ensure live CMS JSON/JS updates appear immediately without stale browser caching
+<IfModule mod_headers.c>
+    <FilesMatch "^(site-content\.json|site-content\.js|admin\.html|admin\.php)$">
+        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    </FilesMatch>
+</IfModule>

@@ -15,4 +15,15 @@ exclude:
   - .git/
   - .gitignore
   - .agents/
+  - .cms-backups/
+  - .cms-auth.json
+  - .cms-ratelimit.json
+  - submissions.json
+  - server.js
+  - api.php
+  - admin.php
+  - .htaccess
+  - WORDPRESS-DEPLOY.md
+  - .env
+  - .env.local
   - README.md

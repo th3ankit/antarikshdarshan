@@ -25,7 +25,7 @@
 
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=5">
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="https://space-india.com/wp-content/uploads/2022/07/favicon.png">
@@ -33,7 +33,7 @@
 <body>
 
     <!-- Header Navigation -->
-    <header class="header" id="header">
+    <header class="header" id="header" data-cms-section="header">
         <div class="container header__container">
             <div class="header__logos">
                 <a href="https://space-india.com" target="_blank" rel="noopener">
@@ -77,8 +77,9 @@
         </div>
     </header>
 
+    <main id="cms-sections-root">
     <!-- Main Event Banner -->
-    <div class="event-banner-section">
+    <div class="event-banner-section" data-cms-section="banner">
         <div class="container event-banner-container">
             <img src="assets/main-event-banner.jpg" alt="Antariksh Darshan Main Event Banner" class="event-banner-img" data-i18n-alt="event_banner.alt">
             <h2 class="event-banner-title" data-i18n="event_banner.title">Bringing India's Premier Astrotourism Festival to Indian Heritage Sites</h2>
@@ -86,7 +87,7 @@
     </div>
 
     <!-- Hero Section (Globe Express Inspired timed slider) -->
-    <section class="hero" id="hero">
+    <section class="hero" id="hero" data-cms-section="hero">
         <!-- Background Slide Track -->
         <div class="hero__bg-container">
             <div class="hero__bg-slide active" style="background-image: url('assets/indian-kids-planetarium.jpg');"></div>
@@ -206,7 +207,7 @@
     </section>
 
     <!-- Experiences Details Section -->
-    <section class="exp-section section-padding" id="experiences">
+    <section class="exp-section section-padding" id="experiences" data-cms-section="experiences">
         <div class="container">
             <div class="section-title-wrapper">
                 <span class="section-subtitle" data-i18n="experiences.subtitle">Tactile & Immersive</span>
@@ -349,7 +350,7 @@
     </section>
 
     <!-- B2B Strategic Pitch Section -->
-    <section class="pitch-section section-padding" id="benefits">
+    <section class="pitch-section section-padding" id="benefits" data-cms-section="benefits">
         <div class="container">
             <div class="pitch-grid">
                 
@@ -405,7 +406,7 @@
     </section>
 
     <!-- Case Study Section (Paginated Hamirpur / Mahoba 2026) -->
-    <section class="case-section section-padding" id="case-study">
+    <section class="case-section section-padding" id="case-study" data-cms-section="caseStudy">
         <div class="container case-container">
             <div class="section-title-wrapper" style="text-align: center; margin-bottom: 2.5rem;">
                 <span class="section-subtitle" data-i18n="case.subtitle">Public Partnership Milestones</span>
@@ -578,7 +579,7 @@
 
 
     <!-- Proposal Commercials & Administrative Requirements Section -->
-    <section class="proposal-section section-padding" id="proposal-specs">
+    <section class="proposal-section section-padding" id="proposal-specs" data-cms-section="proposal">
         <div class="container">
             <div class="section-title-wrapper">
                 <span class="section-subtitle" data-i18n="proposal.subtitle">Financials & Logistics</span>
@@ -725,7 +726,7 @@
     </section>
 
     <!-- Masonry Photo Gallery Section -->
-    <section class="gallery-section section-padding" id="gallery">
+    <section class="gallery-section section-padding" id="gallery" data-cms-section="gallery">
         <div class="container">
             <div class="section-title-wrapper">
                 <span class="section-subtitle" data-i18n="gallery.subtitle">Real Impact Visuals</span>
@@ -819,7 +820,7 @@
     </section>
 
     <!-- Testimonials Section -->
-    <section class="test-section section-padding" id="testimonials">
+    <section class="test-section section-padding" id="testimonials" data-cms-section="testimonials">
         <div class="container">
             <div class="test-slider">
                 <!-- Testimonial 1 -->
@@ -874,7 +875,7 @@
     </section>
 
     <!-- B2B Contact Section -->
-    <section class="contact-section section-padding" id="connect">
+    <section class="contact-section section-padding" id="connect" data-cms-section="partnerForm">
         <div class="container">
             <div class="contact-grid">
                 
@@ -916,10 +917,10 @@
                     <form id="rfp-partnership-form" action="https://formsubmit.co/dirpp@space-foundation.org" method="POST">
                         <!-- FormSubmit Configuration -->
                         <input type="hidden" name="_next" id="form-redirect-url" value="">
-                        <input type="hidden" name="_subject" value="New Astro Tourism Partnership Inquiry">
+                        <input type="hidden" name="_subject" id="form-subject-input" value="New Astro Tourism Partnership Inquiry">
                         <input type="hidden" name="_template" value="table">
                         <input type="hidden" name="_captcha" value="false">
-                        <div class="form-group-row">
+                        <div class="form-fields-grid" id="rfp-fields-container">
                             <div class="form-group">
                                 <label class="form-label" for="official-name" data-i18n="contact.form_label_name">Full Name *</label>
                                 <input class="form-input" type="text" id="official-name" name="name" placeholder="Your Full Name" data-i18n-placeholder="contact.form_placeholder_name" required>
@@ -928,9 +929,6 @@
                                 <label class="form-label" for="agency-name" data-i18n="contact.form_label_org">Organisation / Agency Name *</label>
                                 <input class="form-input" type="text" id="agency-name" name="organisation" placeholder="e.g. Department of Tourism, School Cluster, CSR Cell" data-i18n-placeholder="contact.form_placeholder_org" required>
                             </div>
-                        </div>
-
-                        <div class="form-group-row">
                             <div class="form-group">
                                 <label class="form-label" for="official-email" data-i18n="contact.form_label_email">Email Address *</label>
                                 <input class="form-input" type="email" id="official-email" name="email" placeholder="email@example.com" data-i18n-placeholder="contact.form_placeholder_email" required>
@@ -939,11 +937,10 @@
                                 <label class="form-label" for="official-phone" data-i18n="contact.form_label_phone">Contact Number *</label>
                                 <input class="form-input" type="tel" id="official-phone" name="phone" placeholder="10-digit phone number" data-i18n-placeholder="contact.form_placeholder_phone" required>
                             </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label" for="official-location" data-i18n="contact.form_label_location">Location / Venue *</label>
-                            <input class="form-input" type="text" id="official-location" name="location" placeholder="e.g. Jaipur, Rajasthan or School Campus, Delhi" data-i18n-placeholder="contact.form_placeholder_location" required>
+                            <div class="form-group form-group--full">
+                                <label class="form-label" for="official-location" data-i18n="contact.form_label_location">Location / Venue *</label>
+                                <input class="form-input" type="text" id="official-location" name="location" placeholder="e.g. Jaipur, Rajasthan or School Campus, Delhi" data-i18n-placeholder="contact.form_placeholder_location" required>
+                            </div>
                         </div>
 
                         <button class="btn btn--primary form-submit-btn" type="submit" data-i18n="contact.form_submit_btn">Submit Partnership Inquiry</button>
@@ -960,9 +957,10 @@
             </div>
         </div>
     </section>
+    </main>
 
     <!-- Footer -->
-    <footer class="footer">
+    <footer class="footer" data-cms-section="footer">
         <div class="container">
             <div class="footer-grid">
                 
@@ -1020,7 +1018,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
     <script src="firebase-config.js?v=1"></script>
+    <script src="cms-shared.js?v=1"></script>
+    <script src="site-content.js?v=1"></script>
     <script src="translations.js?v=3"></script>
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=4"></script>
 </body>
 </html>
